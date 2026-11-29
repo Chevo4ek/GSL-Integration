@@ -4,6 +4,9 @@
 <co>Work in progress — not released yet.</c>
 
 - Moved to Geode v6 and Geometry Dash 2.2091 (the mod no longer runs on GD 2.2081)
+- The updater refuses an update made for a different game or Geode version, so the mod can't break itself after a game update
+- "Completed by" with no name and no account login no longer shows random levels
+- Manual update check explains when an update is already downloading or the check failed
 
 ## v0.0.15
 <co>Work in progress — not released yet.</c>

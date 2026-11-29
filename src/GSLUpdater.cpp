@@ -6,8 +6,7 @@
 
 using namespace geode::prelude;
 
-// Откуда брать релизы: отдельный публичный репозиторий только с готовыми файлами
-// (код мода остаётся в приватном).
+// Откуда брать релизы: релизы основного (публичного) репозитория мода.
 static constexpr auto RELEASES_API = "https://api.github.com/repos/Chevo4ek/GSL-Integration/releases/latest";
 
 static async::TaskHolder<web::WebResponse> s_check, s_sum, s_file;
@@ -56,6 +55,14 @@ static void install(std::string version, std::string fileUrl, std::string sumUrl
                 (void)asp::fs::remove(tmp);
                 return fail("The release file is not a newer version of the mod. Nothing was changed.");
             }
+            // защита: новая версия должна подходить к этой версии игры и Geode,
+            // иначе после перезапуска мод просто не загрузится
+            if (auto ok = meta.checkTargetVersions(); !ok) {
+                (void)asp::fs::remove(tmp);
+                return fail(fmt::format(
+                    "Version {} needs a different version of the game or Geode ({}).\nUpdate the game/Geode first. Nothing was changed.",
+                    version, ok.unwrapErr()));
+            }
             (void)asp::fs::remove(tmp);
 
             auto path = Mod::get()->getPackagePath();
@@ -74,7 +81,10 @@ static void install(std::string version, std::string fileUrl, std::string sumUrl
 }
 
 void gslCheckForUpdate(bool manual) {
-    if (s_busy) return;
+    if (s_busy) {
+        if (manual) FLAlertLayer::create("Update", "An update is already downloading.", "OK")->show();
+        return;
+    }
     s_check.spawn(request().header("Accept", "application/vnd.github+json").get(RELEASES_API), [manual](web::WebResponse res) {
         if (!res.ok()) {
             log::warn("GSL update check failed ({})", res.code());
@@ -84,7 +94,10 @@ void gslCheckForUpdate(bool manual) {
         auto json = res.json().unwrapOr(matjson::Value());
         auto tag = json["tag_name"].asString().unwrapOr("");
         auto latest = VersionInfo::parse(tag);
-        if (!latest) return;
+        if (!latest) {
+            if (manual) FLAlertLayer::create("Update", "Couldn't check for updates.", "OK")->show();
+            return;
+        }
         if (!(latest.unwrap() > Mod::get()->getVersion())) {
             if (manual) FLAlertLayer::create("Update", "You have the latest version.", "OK")->show();
             return;

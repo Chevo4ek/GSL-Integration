@@ -762,6 +762,7 @@ std::vector<GSLEntry> GSLListLayer::filtered(bool useGD) const {
         if (!m_difficulty.empty() && difficultyName(e.difficulty) != m_difficulty) continue;
         if (m_onlyCreator && !creator.empty() && lower(e.author).find(creator) == std::string::npos) continue;
         if (m_completedBy) {
+            if (victor.empty()) continue; // ник не указан и не вошёл в аккаунт — никого не ищем
             // верификация тоже считается прохождением
             bool beaten = lower(e.verifier) == victor
                 || std::any_of(e.victors.begin(), e.victors.end(), [&](auto& v) { return lower(v) == victor; });
