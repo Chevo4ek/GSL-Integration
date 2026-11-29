@@ -143,10 +143,10 @@ protected:
 
     TextInput* input(float cx, float y, float w, char const* placeholder, std::string const& value, bool number) {
         auto in = TextInput::create(w, placeholder, "bigFont.fnt");
-        in->setTextAlign(TextInputAlign::Left);
+        in->setAlignment(Label::Alignment::Left);
         if (number) in->setCommonFilter(CommonFilter::Uint);
-        in->getInputNode()->setLabelPlaceholderScale(.35f);
-        in->getInputNode()->setMaxLabelScale(.35f);
+        in->setPlaceholderScale(.35f);
+        in->setFontScale(.35f);
         in->getBGSprite()->setContentSize({ w * 2, 44.f });
         in->getBGSprite()->setScale(.5f);
         in->setString(value);
@@ -489,10 +489,9 @@ bool GSLListLayer::init() {
 
         float inputW = LIST_W - btnW * 2 - 24.f;
         m_search = TextInput::create(inputW, "Search levels...");
-        m_search->setTextAlign(TextInputAlign::Left);
-        auto input = m_search->getInputNode();
-        input->setLabelPlaceholderScale(.4f);
-        input->setMaxLabelScale(.4f);
+        m_search->setAlignment(Label::Alignment::Left);
+        m_search->setPlaceholderScale(.4f);
+        m_search->setFontScale(.4f);
         auto inputBg = m_search->getBGSprite();
         inputBg->setContentSize({ inputW * 2, 40.f });
         inputBg->setScale(.5f);
