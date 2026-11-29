@@ -1,7 +1,8 @@
 #include "GSLUpdater.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/utils/web.hpp>
-#include <Geode/utils/hash.hpp>
+#include <Geode/utils/crypto.hpp>
+#include <asp/fs/fs.hpp>
 
 using namespace geode::prelude;
 
@@ -50,13 +51,12 @@ static void install(std::string version, std::string fileUrl, std::string sumUrl
             tmp += ".download";
             if (auto w = file::writeBinary(tmp, data); !w) return fail("Couldn't save the update.");
             auto meta = ModMetadata::createFromGeodeFile(tmp);
-            std::error_code ec;
             if (meta.hasErrors() || meta.getID() != Mod::get()->getID()
                 || !(meta.getVersion() > Mod::get()->getVersion())) {
-                std::filesystem::remove(tmp, ec);
+                (void)asp::fs::remove(tmp);
                 return fail("The release file is not a newer version of the mod. Nothing was changed.");
             }
-            std::filesystem::remove(tmp, ec);
+            (void)asp::fs::remove(tmp);
 
             auto path = Mod::get()->getPackagePath();
             if (auto w = file::writeBinarySafe(path, data); !w) {
