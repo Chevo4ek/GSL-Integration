@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.0
+<co>Work in progress — not released yet.</c>
+
+- Moved to Geode v6 and Geometry Dash 2.2091 (the mod no longer runs on GD 2.2081)
+
 ## v0.0.15
 <co>Work in progress — not released yet.</c>
 
