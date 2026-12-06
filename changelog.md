@@ -11,6 +11,7 @@
 - The list is saved to disk only when it really changed
 - New mod versions are also looked for while the game is running (every few hours, never during a level or in the editor), and the same version is only offered once per launch
 - Internal cleanup: one place decides a level's rate/quality
+- Level length and stars from the GD servers are refreshed once a week instead of being kept forever
 
 ## v0.1.0
 <co>Work in progress — not released yet.</c>

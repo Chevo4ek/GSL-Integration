@@ -10,6 +10,9 @@ static constexpr int PAGE = 500;
 // поэтому лист в любом случае качается заново, если копии больше этого времени
 static constexpr int64_t MAX_CACHE_AGE = 6 * 60 * 60;
 
+// Длину и звёзды уровней с серверов GD держим не вечно: автор мог обновить уровень
+static constexpr int64_t MAX_GD_AGE = 7 * 24 * 60 * 60;
+
 static int64_t nowSeconds() {
     return std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -236,6 +239,10 @@ void GSLManager::applyLevels(matjson::Value const& arr) {
 }
 
 void GSLManager::loadCache() {
+    if (nowSeconds() - Mod::get()->getSavedValue<int64_t>("gd-info-time", nowSeconds()) > MAX_GD_AGE) {
+        Mod::get()->setSavedValue("gd-info", matjson::Value::object()); // устарело — спросим серверы заново
+        Mod::get()->setSavedValue("gd-info-time", nowSeconds());
+    }
     auto gd = Mod::get()->getSavedValue<matjson::Value>("gd-info");
     if (gd.isObject()) {
         for (auto& val : gd) {
@@ -359,6 +366,7 @@ void GSLManager::saveGDInfo() {
         obj[std::to_string(id)] = arr;
     }
     Mod::get()->setSavedValue("gd-info", obj);
+    if (!Mod::get()->hasSavedValue("gd-info-time")) Mod::get()->setSavedValue("gd-info-time", nowSeconds());
 }
 
 void GSLManager::requestGDInfo(std::vector<int> const& ids, std::function<void()> done) {
