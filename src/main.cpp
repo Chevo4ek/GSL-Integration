@@ -83,12 +83,14 @@ static std::string lowerStr(std::string s) {
 }
 
 static std::optional<GJFeatureState> rateState(std::string const& rate) {
+    auto q = GSLManager::qualityFromRate(rate);
+    if (q == "Featured") return GJFeatureState::Featured;
+    if (q == "Epic") return GJFeatureState::Epic;
+    if (q == "Legendary") return GJFeatureState::Legendary;
+    if (q == "Mythic") return GJFeatureState::Mythic;
+    if (q == "Rated") return GJFeatureState::None; // "rate" — просто рейтнут
     auto r = lowerStr(rate);
-    if (r == "featured") return GJFeatureState::Featured;
-    if (r == "epic") return GJFeatureState::Epic;
-    if (r == "legendary") return GJFeatureState::Legendary;
-    if (r == "mythic") return GJFeatureState::Mythic;
-    if (r == "rate" || r == "none" || r == "rated" || r == "unrated" || r == "star" || r == "stars") return GJFeatureState::None; // "rate" — просто рейтнут
+    if (r == "none" || r == "unrated" || r == "star" || r == "stars") return GJFeatureState::None;
     return std::nullopt; // неизвестное значение — не трогаем
 }
 

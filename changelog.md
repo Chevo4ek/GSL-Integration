@@ -7,6 +7,10 @@
 - The "list updated" notification only appears when the list really changed
 - If the list can't be updated, the GSL screen says it's showing the saved copy
 - Unknown demon difficulties from the site are written to the log
+- The "list updated" notification is remembered, so it still shows if you closed the game before seeing it
+- The list is saved to disk only when it really changed
+- New mod versions are also looked for while the game is running (every few hours, never during a level or in the editor), and the same version is only offered once per launch
+- Internal cleanup: one place decides a level's rate/quality
 
 ## v0.1.0
 <co>Work in progress — not released yet.</c>

@@ -1,4 +1,5 @@
 #include "GSLManager.hpp"
+#include "GSLUpdater.hpp"
 #include <algorithm>
 #include <chrono>
 #include <functional>
@@ -28,6 +29,8 @@ void GSLManager::start() {
     m_started = true;
 
     loadCache();
+    m_notifyPending = Mod::get()->getSavedValue<bool>("notify-pending", false);
+    if (m_notifyPending) Loader::get()->queueInMainThread([this] { showPendingNotify(); });
     checkForChanges();
 
     auto interval = static_cast<float>(Mod::get()->getSettingValue<int64_t>("poll-interval"));
@@ -40,11 +43,16 @@ void GSLManager::start() {
 void GSLManager::showPendingNotify() {
     if (!m_notifyPending || PlayLayer::get() || LevelEditorLayer::get()) return;
     m_notifyPending = false;
+    Mod::get()->setSavedValue("notify-pending", false);
     Notification::create("Global Shitty List updated", NotificationIcon::Info)->show();
 }
 
 void GSLManager::tick(float) {
     showPendingNotify();
+    // новую версию мода ищем и во время игры (раз в несколько часов), но не в уровне и не в редакторе
+    if (Mod::get()->getSettingValue<bool>("check-updates") && !PlayLayer::get() && !LevelEditorLayer::get()) {
+        gslCheckForUpdate(false);
+    }
     checkForChanges();
 }
 
@@ -132,9 +140,12 @@ void GSLManager::fetchPage(int offset) {
             m_version = m_pendingVersion;
             if (hadList && changed && Mod::get()->getSettingValue<bool>("notify-updates")) {
                 m_notifyPending = true;
+                Mod::get()->setSavedValue("notify-pending", true);
                 showPendingNotify();
             }
-            Mod::get()->setSavedValue("cache-levels", all);
+            if (hash != oldHash || !Mod::get()->hasSavedValue("cache-levels")) {
+                Mod::get()->setSavedValue("cache-levels", all);
+            }
             Mod::get()->setSavedValue("cache-hash", hash);
             Mod::get()->setSavedValue("cache-time", nowSeconds());
             Mod::get()->setSavedValue("cache-version", m_version);

@@ -3,6 +3,7 @@
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/crypto.hpp>
 #include <asp/fs/fs.hpp>
+#include <chrono>
 
 using namespace geode::prelude;
 
@@ -11,6 +12,14 @@ static constexpr auto RELEASES_API = "https://api.github.com/repos/Chevo4ek/GSL-
 
 static async::TaskHolder<web::WebResponse> s_check, s_sum, s_file;
 static bool s_busy = false;
+static std::string s_promptedVersion; // эту версию уже предлагали в этом запуске
+static int64_t s_lastCheck = 0;
+static constexpr int64_t CHECK_EVERY = 6 * 60 * 60;
+
+static int64_t nowSeconds() {
+    return std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+}
 
 static web::WebRequest request() {
     auto req = web::WebRequest();
@@ -85,6 +94,11 @@ void gslCheckForUpdate(bool manual) {
         if (manual) FLAlertLayer::create("Update", "An update is already downloading.", "OK")->show();
         return;
     }
+    // автоматические проверки — не чаще раза в несколько часов
+    if (!manual) {
+        if (nowSeconds() - s_lastCheck < CHECK_EVERY) return;
+        s_lastCheck = nowSeconds();
+    }
     s_check.spawn(request().header("Accept", "application/vnd.github+json").get(RELEASES_API), [manual](web::WebResponse res) {
         if (!res.ok()) {
             log::warn("GSL update check failed ({})", res.code());
@@ -115,6 +129,8 @@ void gslCheckForUpdate(bool manual) {
         if (fileUrl.empty() || sumUrl.empty()) return;
 
         auto version = latest.unwrap().toVString();
+        if (!manual && version == s_promptedVersion) return; // уже спрашивали — не надоедаем
+        s_promptedVersion = version;
         createQuickPopup(
             "Update available",
             fmt::format("Version <cy>{}</c> of Global Shitty List Integration is out.\nYou have <cr>{}</c>. Update now?",
