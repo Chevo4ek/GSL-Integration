@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1
+<co>Work in progress — not released yet.</c>
+
+- The list is re-downloaded at least every 6 hours, so fixes on the site that don't appear in the changelog (like a changed demon difficulty) reach the mod
+- The "list updated" notification only appears when the list really changed
+- If the list can't be updated, the GSL screen says it's showing the saved copy
+- Unknown demon difficulties from the site are written to the log
+
 ## v0.1.0
 <co>Work in progress — not released yet.</c>
 

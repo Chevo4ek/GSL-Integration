@@ -1,8 +1,18 @@
 #include "GSLManager.hpp"
 #include <algorithm>
+#include <chrono>
+#include <functional>
 
 static constexpr auto API = "https://globalshittylist.com/api/v1";
 static constexpr int PAGE = 500;
+// Журнал и число уровней не меняются, если на сайте поправили, например, сложность —
+// поэтому лист в любом случае качается заново, если копии больше этого времени
+static constexpr int64_t MAX_CACHE_AGE = 6 * 60 * 60;
+
+static int64_t nowSeconds() {
+    return std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+}
 
 GSLManager* GSLManager::get() {
     static GSLManager* inst = [] {
@@ -70,7 +80,8 @@ void GSLManager::checkForChanges() {
                     auto count = json["data"]["levels"].asInt().unwrapOr(-1);
                     auto version = lastChange + "|" + std::to_string(count);
 
-                    if (version == m_version && !m_all.empty()) return; // ничего не поменялось
+                    bool fresh = nowSeconds() - Mod::get()->getSavedValue<int64_t>("cache-time", 0) < MAX_CACHE_AGE;
+                    if (version == m_version && !m_all.empty() && fresh) return; // ничего не поменялось
 
                     log::info("GSL: database changed ({} -> {}), reloading", m_version, version);
                     m_pendingVersion = version;
@@ -113,13 +124,19 @@ void GSLManager::fetchPage(int offset) {
             m_pending.clear();
 
             bool hadList = !m_all.empty();
+            // уведомляем только если данные правда изменились (а не при плановой перезагрузке)
+            auto hash = std::to_string(std::hash<std::string>{}(all.dump(matjson::NO_INDENTATION)));
+            auto oldHash = Mod::get()->getSavedValue<std::string>("cache-hash");
+            bool changed = !oldHash.empty() && hash != oldHash; // первый запуск после обновления мода — молчим
             applyLevels(all);
             m_version = m_pendingVersion;
-            if (hadList && Mod::get()->getSettingValue<bool>("notify-updates")) {
+            if (hadList && changed && Mod::get()->getSettingValue<bool>("notify-updates")) {
                 m_notifyPending = true;
                 showPendingNotify();
             }
             Mod::get()->setSavedValue("cache-levels", all);
+            Mod::get()->setSavedValue("cache-hash", hash);
+            Mod::get()->setSavedValue("cache-time", nowSeconds());
             Mod::get()->setSavedValue("cache-version", m_version);
             m_loading = false;
 

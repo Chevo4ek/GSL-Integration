@@ -7,6 +7,7 @@
 #include "GSLManager.hpp"
 #include "GSLPopup.hpp"
 #include "GSLUpdater.hpp"
+#include <set>
 
 using namespace geode::prelude;
 
@@ -67,6 +68,11 @@ static std::pair<int, char const*> demonFrame(std::string d) {
     if (k.find("medium") != std::string::npos) return { 8, "Medium Demon" };
     if (k.find("easy") != std::string::npos) return { 7, "Easy Demon" };
     if (k.find("hard") != std::string::npos) return { 6, "Hard Demon" };
+    // сайт прислал что-то незнакомое (или просто "demon") — оставляем мордашку игры, но запоминаем в лог
+    if (k.find("demon") != std::string::npos) {
+        static std::set<std::string> warned;
+        if (warned.insert(k).second) log::warn("GSL: unknown demon difficulty '{}'", d);
+    }
     return { -1, nullptr };
 }
 

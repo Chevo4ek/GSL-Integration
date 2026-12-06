@@ -1068,6 +1068,16 @@ void GSLListLayer::onToggleSearch(CCObject*) {
 // (мелкие движения и дрожание пальца не считаются)
 void GSLListLayer::update(float) {
     if (m_listLayer) styleCells(m_listLayer->m_listView);
+    // не получилось обновить лист — предупреждаем, что показана сохранённая копия
+    {
+        bool failed = GSLManager::get()->isFailed();
+        if (failed != m_wasFailed) {
+            m_wasFailed = failed;
+            if (failed && !m_entries.empty()) {
+                Notification::create("Couldn't update the list - showing the saved copy", NotificationIcon::Warning, 3.f)->show();
+            }
+        }
+    }
     // лист ещё не скачан — как только скачается или не сможет, обновляем экран
     if (m_entries.empty()) {
         auto mgr = GSLManager::get();
