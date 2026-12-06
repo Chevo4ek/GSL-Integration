@@ -565,6 +565,8 @@ bool GSLListLayer::init() {
 }
 
 void GSLListLayer::onExit() {
+    // картинка фона не должна висеть в кэше текстур после выхода с экрана
+    if (m_bgSprite) CCTextureCache::sharedTextureCache()->removeTexture(m_bgSprite->getTexture());
     auto glm = GameLevelManager::get();
     if (glm->m_levelManagerDelegate == this) glm->m_levelManagerDelegate = nullptr;
     CCLayer::onExit();
@@ -958,7 +960,12 @@ CCSprite* GSLListLayer::makeBackground(std::string const& file) {
     spr->getTexture()->setAntiAliasTexParameters();
 
     auto blur = static_cast<int>(Mod::get()->getSettingValue<int64_t>("bg-blur"));
-    if (blur > 0) spr = blurSprite(spr, std::clamp(blur, 0, 10));
+    if (blur > 0) {
+        Ref<CCTexture2D> srcTex = spr->getTexture();
+        spr = blurSprite(spr, std::clamp(blur, 0, 10));
+        // размытая копия живёт в своей текстуре — полноразмерную из кэша убираем
+        CCTextureCache::sharedTextureCache()->removeTexture(srcTex);
+    }
 
     auto darken = std::clamp(static_cast<int>(Mod::get()->getSettingValue<int64_t>("bg-darken")), 0, 90);
     auto c = static_cast<GLubyte>(255 * (100 - darken) / 100);
@@ -978,7 +985,12 @@ void GSLListLayer::nextBackground(float) {
     this->addChild(next, -1);
     next->runAction(CCFadeIn::create(t));
     if (auto old = m_bgSprite) {
-        old->runAction(CCSequence::create(CCDelayTime::create(t), CCRemoveSelf::create(), nullptr));
+        Ref<CCTexture2D> oldTex = old->getTexture();
+        old->runAction(CCSequence::create(
+            CCDelayTime::create(t), CCRemoveSelf::create(),
+            CallFuncExt::create([oldTex] { CCTextureCache::sharedTextureCache()->removeTexture(oldTex); }),
+            nullptr
+        ));
     }
     m_bgSprite = next;
 }

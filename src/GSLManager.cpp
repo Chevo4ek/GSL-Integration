@@ -119,11 +119,14 @@ void GSLManager::fetchPage(int offset) {
             }
 
             auto json = res.json().unwrapOr(matjson::Value());
+            bool gotAny = false;
             if (auto arr = json["data"].asArray()) {
                 for (auto& v : arr.unwrap()) m_pending.push_back(v);
+                gotAny = !arr.unwrap().empty();
             }
 
-            if (json["meta"]["hasMore"].asBool().unwrapOr(false)) {
+            // пустая страница — конец, даже если сайт сказал, что есть ещё (защита от бесконечной загрузки)
+            if (gotAny && json["meta"]["hasMore"].asBool().unwrapOr(false)) {
                 // следующую страницу запускаем после выхода из этого колбэка
                 Loader::get()->queueInMainThread([this, offset] { fetchPage(offset + PAGE); });
                 return;
